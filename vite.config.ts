@@ -34,7 +34,15 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        chunkFileNames: (chunk) => (chunk.facadeModuleId?.includes('/src/content/topics/') ? 'assets/topic-[name]-[hash].js' : 'assets/[name]-[hash].js'),
+        // playground scenes (src/playground/topics) are pg-<topic id>, apart from the viz chunks of the same name
+        chunkFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes('/src/content/topics/')
+            ? 'assets/topic-[name]-[hash].js'
+            : chunk.facadeModuleId?.includes('/src/playground/topics/')
+              ? 'assets/pg-[name]-[hash].js'
+              : 'assets/[name]-[hash].js',
+        // GSAP is its own lazy chunk (only the Playground tab loads it), so the engine chunk stays small
+        codeSplitting: { groups: [{ name: 'gsap', test: /node_modules[\\/]gsap[\\/]/ }] },
       },
     },
   },

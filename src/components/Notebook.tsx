@@ -89,12 +89,26 @@ function offsetsOf(m: TextMap, r: Range): [number, number] | null {
 const panelOf = (n: Node | null) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('.tp-panel') ?? null;
 
 /** The topbar's show / hide button (desktop; phones use the floating button). */
-export function NotebookToggle({ topicId }: { topicId: string }) {
+/** `away`: shown on a topic tab other than Read; the panel lives beside the lesson, so it goes there and opens it */
+export function NotebookToggle({ topicId, away }: { topicId: string; away?: () => void }) {
   const open = useUiPrefs().notebookOpen !== false;
   const count = (useProgress().notes ?? []).filter((n) => n.topicId === topicId).length;
+  const onClick = () => {
+    if (away) {
+      away();
+      saveUiPrefs({ notebookOpen: true });
+    } else saveUiPrefs({ notebookOpen: !open });
+  };
   return (
-    <button type="button" className="btn btn-sm nb-toggle" aria-pressed={open} aria-controls="nb-panel" data-guide="notebook-toggle" onClick={() => saveUiPrefs({ notebookOpen: !open })}>
-      <NotebookPen size={15} aria-hidden /> Notebook <span className="nb-count">{count}</span>
+    <button
+      type="button"
+      className={`btn btn-sm nb-toggle${away ? ' nb-away' : ''}`}
+      aria-pressed={away ? undefined : open}
+      aria-controls={away ? undefined : 'nb-panel'}
+      data-guide="notebook-toggle"
+      onClick={onClick}
+    >
+      <NotebookPen size={15} aria-hidden /> {away ? 'Open notebook' : open ? 'Hide notebook' : 'Open notebook'} <span className="nb-count">{count}</span>
     </button>
   );
 }

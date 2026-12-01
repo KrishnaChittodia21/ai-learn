@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { RouteSkeleton } from '../components/RouteSkeleton';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PHASES, TOPICS, TOPIC_BY_ID } from '../content';
@@ -18,7 +18,6 @@ import { practiceLocked, topicCompletion, topicStatus } from '../lib/stats';
 import { topicSteps } from '../lib/nextStep';
 import { StudyPath, type TabId } from '../components/StudyPath';
 import { CoachTip } from '../components/CoachTip';
-import { NextUp } from '../components/NextUp';
 import { ArrowLeft, BookOpen, Check, ChevronDown, CirclePlay, Crosshair, Library, Lightbulb, Lock, Play } from 'lucide-react';
 import { getUiPrefs, saveUiPrefs, useUiPrefs } from '../lib/uiPrefs';
 import { cameFrom, pageLabel } from '../lib/navHistory';
@@ -30,9 +29,7 @@ import { vizForSection } from '../viz/registry';
 import { SectionPractice } from '../components/SectionPractice';
 import { PromptLabTab } from '../components/PromptLab';
 import { SaveButton } from '../components/SaveButton';
-import { ShortThumb } from '../components/ShortThumb';
 import { shortLength } from '../lib/shorts';
-import { SHORTS, useShorts } from '../lib/useShorts';
 import { currentlyWrong, weakSections } from '../lib/weak';
 import { CoreView, GoDeeper, ModeSwitch } from '../components/ReadViewLearn';
 import { StepLesson } from '../components/steps/StepLesson';
@@ -40,8 +37,11 @@ import { showToast } from '../lib/toast';
 import { useTopic } from '../lib/useTopic';
 import { CheatExtra } from '../components/CheatExtra';
 import { Notebook, NotebookToggle } from '../components/Notebook';
+import { hasPlayground } from '../playground/registry';
 
-const TAB_IDS: TabId[] = ['learn', 'code', 'prompt-lab', 'interview', 'envelope', 'cheat', 'capstone', 'exam'];
+const TAB_IDS: TabId[] = ['learn', 'playground', 'code', 'prompt-lab', 'interview', 'envelope', 'cheat', 'capstone', 'exam'];
+// the Playground (engine + GSAP + the topic's scene) loads only when its tab opens
+const Playground = lazy(() => import('../playground/Playground'));
 
 /** First-time tips, one per tab type (Settings → "Show coach tips"). */
 const TIPS: Record<TabId, { title: string; text: string }> = {
@@ -64,6 +64,10 @@ const TIPS: Record<TabId, { title: string; text: string }> = {
   envelope: {
     title: 'How to drill estimates:',
     text: 'estimate tokens, cost, latency or GPU memory yourself first, then reveal the assumptions and each step to check your maths and the design insight.',
+  },
+  playground: {
+    title: 'The Playground:',
+    text: 'an optional animated 3D model of the topic, one chapter per section. Play it, pause it, drag to turn the model, and use the controls beside each caption. It does not count towards completion.',
   },
   cheat: { title: 'Cheat sheet:', text: 'a quick revision list to skim before the exam or a GenAI interview, not a replacement for the lessons.' },
   capstone: {
@@ -94,7 +98,8 @@ export default function TopicPage() {
 function TopicView({ topic }: { topic: Topic }) {
   const [params, setParams] = useSearchParams();
   const p = useProgress();
-  const tab = (TAB_IDS.find((t) => t === params.get('tab')) ?? 'learn') as TabId;
+  const withPlayground = hasPlayground(topic.id);
+  const tab = (TAB_IDS.find((t) => t === params.get('tab') && (t !== 'playground' || withPlayground)) ?? 'learn') as TabId;
   const phase = PHASES.find((ph) => ph.id === topic.phase);
   const idx = TOPICS.findIndex((t) => t.id === topic.id);
   const nav = useNavigate();
@@ -115,38 +120,6 @@ function TopicView({ topic }: { topic: Topic }) {
   const pct = topicCompletion(p, topic);
   const selectTab = (t: TabId) => setParams({ tab: t }, { replace: true });
   const at = params.get('at');
-  // "Next up" target after the current tab: the following study-path step, else the next topic
-  const stepIds = steps.map((s) => s.id as TabId);
-  const after = tab === 'cheat' ? (stepIds.includes('exam') ? 'exam' : undefined) : stepIds[stepIds.indexOf(tab) + 1];
-  const afterLabel = steps.find((s) => s.id === after)?.label;
-  const nextUp = after ? (
-    <NextUp
-      lead={
-        <>
-          <strong>{tab === 'learn' ? 'Finished reading?' : 'Done here?'}</strong> Next: {afterLabel}
-          {after === 'exam' && <span className="muted small"> · pass mark {p.settings.passMark}%</span>}
-        </>
-      }
-      label={`Go to ${afterLabel}`}
-      onClick={() => {
-        selectTab(after);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }}
-    />
-  ) : next ? (
-    <NextUp
-      lead={
-        <>
-          <strong>{topicStatus(p, topic) === 'passed' ? 'Topic done.' : 'Finished this topic?'}</strong> Next topic: {next.title}
-        </>
-      }
-      label={`Next topic: ${next.title}`}
-      to={`/topic/${next.id}`}
-    />
-  ) : (
-    <NextUp lead={<strong>That was the last topic.</strong>} label="Architecture Challenges" to="/challenges" />
-  );
-
   const passed = topicStatus(p, topic) === 'passed';
   // "Retrieval Fundamentals: Keyword, BM25…" → big gradient head + a quieter second line
   const colon = topic.title.indexOf(': ');
@@ -163,7 +136,7 @@ function TopicView({ topic }: { topic: Topic }) {
         <p className="tp-here" aria-current="page">
           You&apos;re on <strong>{titleMain}</strong>
         </p>
-        {tab === 'learn' && <NotebookToggle topicId={topic.id} />}
+        <NotebookToggle topicId={topic.id} away={tab === 'learn' ? undefined : () => selectTab('learn')} />
       </div>
 
       <header className="tp-hero glass">
@@ -195,7 +168,7 @@ function TopicView({ topic }: { topic: Topic }) {
         </div>
       </header>
 
-      <StudyPath steps={steps} active={tab} locks={locks} onSelect={selectTab} />
+      <StudyPath steps={steps} active={tab} locks={locks} onSelect={selectTab} playground={withPlayground} />
 
       <CoachTip id={`tab-${tab}`} title={TIPS[tab].title}>
         {TIPS[tab].text}
@@ -218,12 +191,16 @@ function TopicView({ topic }: { topic: Topic }) {
           {tab === 'prompt-lab' && (topic.promptLabs?.length ? <PromptLabTab labs={topic.promptLabs} topicId={topic.id} /> : <p className="muted">This topic has no prompt labs yet.</p>)}
           {tab === 'interview' && (locks.interview ? <StudyLock topic={topic} what="interview questions" /> : <InterviewTab topic={topic} />)}
           {tab === 'envelope' && topic.envelopeQuestions.map((q, i) => <EnvelopeCard key={q.id} q={q} n={i + 1} topicId={topic.id} />)}
+          {tab === 'playground' && (
+            <Suspense fallback={<RouteSkeleton kind="viz" label="Loading the playground" />}>
+              <Playground topicId={topic.id} topicTitle={topic.title} chapter={Math.max(0, Number(params.get('ch')) - 1 || 0)} />
+            </Suspense>
+          )}
           {tab === 'cheat' && <CheatSheet topic={topic} />}
           {tab === 'capstone' && <CapstoneTab projects={capstones} />}
           {tab === 'exam' && (locks.exam ? <StudyLock topic={topic} what="exam" /> : <ExamIntro topic={topic} />)}
         </div>
       )}
-      {!(tab === 'interview' && locks.interview) && !(tab === 'exam' && locks.exam) && nextUp}
 
       {(topic.sources.length > 0 || topic.tags.length > 0) && (
         <footer className="tp-colophon">
@@ -337,8 +314,6 @@ function LearnTab({ topic }: { topic: Topic }) {
   const active = useActiveSection(topic.sections.length);
   const [tocOpen, setTocOpen] = useState(false);
   const n = topic.sections.length;
-  const { watched } = useShorts();
-  const shorts = SHORTS.filter((e) => e.topic.id === topic.id);
   // Read or Steps is chosen per section (keyed by topic so another topic starts fresh); every section opens on Read
   // remembered in this browser per section, so a section you switched to Steps opens on Steps next time
   const prefs = useUiPrefs();
@@ -407,24 +382,6 @@ function LearnTab({ topic }: { topic: Topic }) {
         </ol>
       </nav>
       <div className="tp-read" ref={readRef}>
-        {shorts.length > 0 && (
-          <section className="tp-shorts" aria-labelledby="tp-shorts-h">
-            <div className="strip-head">
-              <h2 id="tp-shorts-h">
-                <CirclePlay size={16} aria-hidden /> Shorts for this topic
-              </h2>
-              <Link to="/shorts">All Shorts</Link>
-            </div>
-            <div className="strip">
-              {shorts.map((e) => {
-                const id = e.short.id;
-                return (
-                  <ShortThumb key={id} entry={e} state={watched(id) ? 'watched' : undefined} />
-                );
-              })}
-            </div>
-          </section>
-        )}
         {topic.sections.map((s, i) => {
           const { title, sub } = headingParts(s.heading);
           const prevS = topic.sections[i - 1];
@@ -526,19 +483,6 @@ function LearnTab({ topic }: { topic: Topic }) {
             </article>
           );
         })}
-        {read.size < n && (
-          <div className="tp-cta">
-            <div>
-              <strong>
-                {read.size}/{n} sections ticked as read.
-              </strong>{' '}
-              Tick each one when you finish it, or mark them all if you already know this topic.
-            </div>
-            <button className="btn" type="button" onClick={() => markAllSectionsRead(topic.id, n)}>
-              Mark all as read
-            </button>
-          </div>
-        )}
       </div>
       <Notebook topic={topic} readRef={readRef} />
     </div>

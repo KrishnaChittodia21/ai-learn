@@ -52,7 +52,7 @@ Every strategy trades **precision** (small, focused chunks match specific questi
 **When to use what:** start with recursive splitting at ~512 tokens with ~10–15% overlap as a baseline; switch to document-specific splitters when your source has reliable structure (Markdown, HTML, code); reach for semantic or parent-child approaches only when an eval shows the baseline failing.`,
       example: `Text: "Refunds are issued within 14 days. Items must be unused. Damaged items: contact support within 48 hours for a replacement."
 
-- **Fixed 60 chars:** chunk 1 = "Refunds are issued within 14 days. Items must be unused. Da", chunk 2 = "maged items: contact support within 48 hours for a replacem…". The query "damaged item policy" embeds against a chunk starting with "maged", scoring 0.61.
+- **Fixed 60 chars:** chunk 1 = "Refunds are issued within 14 days. Items must be unused. Dam", chunk 2 = "aged items: contact support within 48 hours for a replacemen…". The query "damaged item policy" embeds against a chunk starting with "aged", scoring 0.61.
 - **Sentence-packed to 60 chars:** chunk 1 = first two sentences, chunk 2 = "Damaged items: contact support within 48 hours for a replacement." The same query now scores 0.83 against chunk 2, and the answer cites the 48-hour rule.`,
       diagram: `Document
    │
@@ -234,15 +234,15 @@ export function paragraphPack(text: string, minChars: number, maxChars: number):
             kind: 'watch',
             title: 'Fixed cuts land mid-word',
             lines: [
-              'Fixed 60 chars ends chunk 1 at "…Items must be unused. Da".',
-              'Chunk 2 starts "maged items: contact support…": the query scores **0.61**.',
+              'Fixed 60 chars ends chunk 1 at "…Items must be unused. Dam".',
+              'Chunk 2 starts "aged items: contact support…": the query scores **0.61**.',
               'Sentence-packed, chunk 2 is the whole 48-hour rule: it scores **0.83**.',
             ],
             script: [
               { say: 0 },
-              { send: ['doc', 'fixed'], label: '"…unused. Da"', tone: 'miss' },
+              { send: ['doc', 'fixed'], label: '"…unused. Dam"', tone: 'miss' },
               { say: 1 },
-              { send: ['fixed', 'emb'], label: '"maged items…"', tone: 'miss' },
+              { send: ['fixed', 'emb'], label: '"aged items…"', tone: 'miss' },
               { badge: 'fixed', text: '0.61', tone: 'miss' },
               { say: 2 },
               { send: ['sent', 'emb'], label: 'whole sentence', tone: 'ok' },
@@ -255,7 +255,7 @@ export function paragraphPack(text: string, minChars: number, maxChars: number):
             lines: ['The query is "damaged item policy".'],
             task: {
               type: 'pick',
-              question: 'Which chunker produced the chunk that started with "maged" and scored 0.61?',
+              question: 'Which chunker produced the chunk that started with "aged" and scored 0.61?',
               answer: 'fixed',
               hints: {
                 sent: 'Sentence-packing kept the damaged-items rule whole, so it scored 0.83.',
@@ -264,7 +264,7 @@ export function paragraphPack(text: string, minChars: number, maxChars: number):
               },
             },
             solved: 'Fixed-size cutting splits mid-sentence and mid-word, which drags the match score down.',
-            then: [{ send: ['doc', 'fixed'], label: '"…Da" | "maged…"', tone: 'miss' }, { badge: 'fixed', text: '0.61', tone: 'miss' }],
+            then: [{ send: ['doc', 'fixed'], label: '"…Dam" | "aged…"', tone: 'miss' }, { badge: 'fixed', text: '0.61', tone: 'miss' }],
           },
           {
             kind: 'watch',

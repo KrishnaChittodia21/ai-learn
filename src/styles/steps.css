@@ -1,7 +1,7 @@
 /* Read less, view more, learn more (M7): Read · Steps switch, core + Learn more, the step player and Go deeper.
    Design: ai-learn-designs/new-features/read-view-learn.html */
 .tp-panel { display: contents; }
-.tp-viz-anchor { scroll-margin-top: calc(var(--masthead) + 90px); }
+.tp-viz-anchor { scroll-margin-top: calc(var(--masthead) + 16px); }
 
 /* Read · Steps switch */
 .rvl-modebar { margin: 18px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }

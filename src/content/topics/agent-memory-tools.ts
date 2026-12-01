@@ -348,7 +348,7 @@ export function assembleContext(items: string[], maxItems = 5): string {
             lines: [
               'When the verbatim part passes a threshold, summarise the oldest chunk.',
               'Keep decisions, open questions, IDs and user constraints.',
-              '~4.5x cheaper per call than resending all 48K.',
+              '~5.9x cheaper per call than resending all 48K.',
             ],
             script: [
               { say: 0 },
@@ -358,7 +358,7 @@ export function assembleContext(items: string[], maxItems = 5): string {
               { say: 2 },
               { send: ['summary', 'llm'], label: '≈600' },
               { send: ['recent', 'llm'], label: '7.5K', curve: true },
-              { badge: 'llm', text: '~4.5x cheaper', tone: 'ok' },
+              { badge: 'llm', text: '~5.9x cheaper', tone: 'ok' },
             ],
           },
           {
@@ -419,7 +419,7 @@ Two rules when trimming: never separate a \`tool_use\` from its \`tool_result\` 
 - Window of last 10 turns = 7.5K tokens → fits, but forgets that the user gave order #A-77812 in turn 4.
 - Summary buffer: last 10 turns (7.5K) + summary of turns 1–50 (≈600 tokens: "Order A-77812, damaged blender, wants refund not replacement, already sent photos").
 
-At an illustrative $3 per 1M input tokens and 8 model calls per turn, resending 48K costs $0.00115 per call vs $0.00025 for 8.1K: ~4.5x cheaper, with the order id preserved.`,
+At an illustrative $3 per 1M input tokens and 8 model calls per turn, resending 48K costs $0.144 per call vs ~$0.024 for 8.1K: ~5.9x cheaper, with the order id preserved.`,
       diagram: `turns:  t1 t2 t3 ... t48 | t49 ... t60 | new msg
         \\_____________/     \\_________/
          summarise (cheap      verbatim
@@ -625,7 +625,7 @@ export function trimToBudget(messages: Msg[], budget: number): Msg[] {
               { say: 0 },
               { send: ['store', 'scorer'], label: '3 candidates' },
               { say: 1 },
-              { badge: 'scorer', text: 'B lunch 1.891', tone: 'miss' },
+              { badge: 'scorer', text: 'B lunch 1.890', tone: 'miss' },
               { say: 2 },
               { send: ['scorer', 'agent'], label: 'top-k + pinned', tone: 'ok' },
             ],
@@ -686,7 +686,7 @@ export function trimToBudget(messages: Msg[], budget: number): Msg[] {
 | B "Had pizza for lunch today" | 4 | 2 | 0.71 |
 | C "Prefers quiet places, Indiranagar" | 200 | 6 | 0.69 |
 
-Recency = 0.995^hours → A 0.027, B 0.980, C 0.367. Importance/10 → 0.9, 0.2, 0.6. Equal weights: A = 1.547, B = 1.891, C = 1.657. With pure recency+relevance the lunch memory wins; adding importance keeps the allergy near the top. Many teams therefore **pin** safety-critical facts (allergies) so they are always included regardless of score.`,
+Recency = 0.995^hours → A 0.027, B 0.980, C 0.367. Importance/10 → 0.9, 0.2, 0.6. Equal weights: A = 1.547, B = 1.890, C = 1.657. With pure recency+relevance the lunch memory wins; adding importance keeps the allergy near the top. Many teams therefore **pin** safety-critical facts (allergies) so they are always included regardless of score.`,
       diagram: `WRITE (async)                              READ (per turn)
 turn -> extract facts -> redact PII        query -> embed
           |                                   |

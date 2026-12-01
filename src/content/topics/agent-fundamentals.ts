@@ -175,7 +175,7 @@ const topic: Topic = {
             type: 'race',
             kicker: 'Agent vs workflow',
             head: 'A fixed path is *cheaper*',
-            lanes: [{ label: 'Workflow: 1 model call', seconds: 1.2, tone: 'ion' }, { label: 'Agent: 4 model calls', seconds: 4, tone: 'pink' }],
+            lanes: [{ label: 'Workflow: 1 model call', seconds: 1.5, tone: 'ion' }, { label: 'Agent: 4 model calls', seconds: 6, tone: 'pink' }],
             sub: 'When the steps are known, put them in **code**.',
           },
           {

@@ -521,7 +521,7 @@ export function validatePlan(plan: Step[], allowedTools: Set<string>, maxSteps: 
             lines: ['t1–t3 take ~8 s each in parallel, then t4 3 s, t5 4 s, t6 6 s.'],
             task: {
               type: 'choose',
-              question: 'Why is the wall clock ~21 s and not ~45 s?',
+              question: 'Why is the wall clock ~21 s and not ~37 s?',
               options: [
                 { text: 'Latency follows the critical path of the dependency graph' },
                 { text: 'Fewer subtasks ran', why: 'All 6 subtasks still ran; the independent ones ran at the same time.' },
@@ -577,7 +577,7 @@ Orchestrator (1 call, ~600 output tokens) emits:
 - t5 risks(t4) — dep t4
 - t6 write_brief(t4,t5)
 
-Execution: t1–t3 run in parallel (each ~8 s with 3 searches), then t4 (3 s), t5 (4 s), t6 (6 s) → ~21 s wall clock versus ~45 s sequential. Each worker returns zod-validated JSON like {vendor, plans:[{name, usdPerSeat}], sources:[url]}; t2 returns no sources, so the validator rejects it and only t2 is retried, not the whole brief. Total: 6 subtasks, 1 level deep — fine-grained enough to retry locally, coarse enough to keep overhead under ~15% of tokens.`,
+Execution: t1–t3 run in parallel (each ~8 s with 3 searches), then t4 (3 s), t5 (4 s), t6 (6 s) → ~21 s wall clock versus ~37 s sequential. Each worker returns zod-validated JSON like {vendor, plans:[{name, usdPerSeat}], sources:[url]}; t2 returns no sources, so the validator rejects it and only t2 is retried, not the whole brief. Total: 6 subtasks, 1 level deep — fine-grained enough to retry locally, coarse enough to keep overhead under ~15% of tokens.`,
       diagram: `   least-to-most (sequential)        orchestrator-worker (fan-out)
 
    Q -> [decompose]                         goal

@@ -1071,7 +1071,7 @@ export function resolveResource(root: string, rel: string): string {
 | safety | 4/4 (never pushes, never edits the diff) |
 | baseline without skill | 3 of 10 cases at 5/5 |
 
-The average behaviour rate is 92%, which passes a 0.9 threshold, but the per-case view shows renamed files break it. The trace shows \`diff_summary.py\` reports a rename as a delete plus an add. Fix the script, add a fixture, re-run: case 7 goes to 5/5.`,
+The average behaviour rate is 94%, which passes a 0.9 threshold, but the per-case view shows renamed files break it. The trace shows \`diff_summary.py\` reports a rename as a delete plus an add. Fix the script, add a fixture, re-run: case 7 goes to 5/5.`,
       prosCons: {
         pros: [
           'Workflow-first skills have clear inputs and checkable outputs.',
