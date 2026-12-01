@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Check, Lock } from 'lucide-react';
+import { Box, Check, Lock } from 'lucide-react';
 import type { StepId, TopicStep } from '../lib/nextStep';
 
-export type TabId = StepId | 'cheat';
+/** 'cheat' and 'playground' are optional extras: shown as tabs, never study-path steps (no completion) */
+export type TabId = StepId | 'cheat' | 'playground';
 
 /** compact count shown after the tab label: "2/6", "best 80%", "12 Qs" */
 function shortProgress(s: TopicStep) {
@@ -21,11 +22,14 @@ export function StudyPath({
   active,
   locks,
   onSelect,
+  playground = false,
 }: {
   steps: TopicStep[];
   active: TabId;
   locks: Partial<Record<TabId, boolean>>;
   onSelect: (id: TabId) => void;
+  /** the topic has an animated Playground: an extra tab right after Read */
+  playground?: boolean;
 }) {
   const current = steps.find((s) => !s.complete && s.id !== 'capstone')?.id;
   const barRef = useRef<HTMLDivElement>(null);
@@ -47,7 +51,7 @@ export function StudyPath({
         {steps.map((s, i) => {
           const state = locks[s.id] ? 'locked' : s.complete ? 'done' : s.id === current ? 'current' : 'todo';
           const isActive = active === s.id;
-          return (
+          const tab = (
             <button
               key={s.id}
               type="button"
@@ -72,6 +76,28 @@ export function StudyPath({
               </span>
             </button>
           );
+          if (s.id !== 'learn' || !playground) return tab;
+          return [
+            tab,
+            <button
+              key="playground"
+              type="button"
+              role="tab"
+              aria-selected={active === 'playground'}
+              className={`tp-tab ${active === 'playground' ? 'active' : ''}`}
+              onClick={() => onSelect('playground')}
+              data-guide="playground-tab"
+            >
+              {active === 'playground' && indicator}
+              <span className="tp-tab-n" aria-hidden>
+                <Box size={12} strokeWidth={2.4} />
+              </span>
+              <span className="tp-tab-label">Playground</span>
+              <span className="tp-tab-count">
+                3D<span className="sr-only"> (optional animated model)</span>
+              </span>
+            </button>,
+          ];
         })}
         <button
           type="button"

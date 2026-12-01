@@ -83,7 +83,7 @@ const topic: Topic = {
               { say: 1 },
               { send: ['cache', 'premium'], label: 'cached prefix', tone: 'ok' },
               { say: 2 },
-              { badge: 'bill', text: '≈ 80% saving', tone: 'ok', ms: 1400 },
+              { badge: 'bill', text: '≈ 86% saving', tone: 'ok', ms: 1400 },
             ],
           },
           {
@@ -157,7 +157,7 @@ const topic: Topic = {
 - Route 70% of traffic to a small model ($0.25 / $2): 700K × (875 + 800)/1M ≈ $1,173; remaining 300K on premium = $4,950 → $6,123.
 - Cache the 3,000-token static prefix (reads ~0.1×): premium input drops from $3,150 to ~$720; small-model input from $613 to ~$140 → ≈ **$3,220/month**.
 - Shorten answers to 250 tokens: output falls a further ~37%.
-Total ≈ 80% saving, gated by an eval showing resolution rate within 1 pt of baseline.`,
+Total ≈ 86% saving, gated by an eval showing resolution rate within 1 pt of baseline.`,
       diagram: `request ─▶ exact/semantic cache ──hit──▶ answer ($0)
               │ miss
               ▼
